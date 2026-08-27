@@ -54,6 +54,30 @@ Average price by accommodation capacity
 Number of new hosts over time
 Average listing price over time
 Comparison of host growth and average price using a dual-axis chart
+
+## 📊 Project Visualizations
+
+### Average Airbnb Price by Neighborhood
+
+![Average Price by Neighborhood](images/01_average_price_by_neighborhood.png)
+
+### Average Price by Accommodation Capacity
+
+![Average Price by Accommodates](images/02_average_price_by_accommodates.png)
+
+### New Airbnb Hosts Over Time
+
+![New Hosts Over Time](images/03_new_hosts_over_time.png)
+
+### Average Airbnb Price Over Time
+
+![Average Price Over Time](images/04_average_price_over_time.png)
+
+### New Hosts vs. Average Price
+
+![New Hosts vs Average Price](images/05_new_hosts_vs_average_price.png)
+
+
 📈 Key Business Questions
 
 The project explores questions such as:
