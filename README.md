@@ -59,23 +59,23 @@ Comparison of host growth and average price using a dual-axis chart
 
 ### Average Airbnb Price by Neighborhood
 
-![Average Price by Neighborhood](images/01_average_price_by_neighborhood.png)
+![Average Price by Neighborhood](Images/average%20listing%20price%20by%20Paris%20neighborhood.png)
 
 ### Average Price by Accommodation Capacity
 
-![Average Price by Accommodates](images/02_average_price_by_accommodates.png)
+![Average Price by Accommodates](Images/average%20listing%20price%20by%20Accommodation%20Number.png)
 
 ### New Airbnb Hosts Over Time
 
-![New Hosts Over Time](images/03_new_hosts_over_time.png)
+![New Hosts Over Time](Images/New%20AirBnb%20Hosts%20in%20Paris%20over%20time.png)
 
 ### Average Airbnb Price Over Time
 
-![Average Price Over Time](images/04_average_price_over_time.png)
+![Average Price Over Time](Images/Average%20AirBnb%20Price%20in%20Paris%20over%20time.png)
 
 ### New Hosts vs. Average Price
 
-![New Hosts vs Average Price](images/05_new_hosts_vs_average_price.png)
+![New Hosts vs Average Price](Images/new_hosts_vs_average_price.png)
 
 
 📈 Key Business Questions
