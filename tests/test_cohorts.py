@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from paris_cohorts import InputError, analyze_csv
 
@@ -146,6 +147,51 @@ class CohortTests(unittest.TestCase):
     def test_byte_limit_stops_before_an_expensive_input_read(self):
         with self.assertRaisesRegex(InputError, "^INPUT_BYTE_LIMIT_EXCEEDED$"):
             self.analyze(FIXTURE, max_bytes=1)
+
+    def test_source_replacement_after_read_cannot_change_analyzed_bytes(self):
+        old = ("host_since,city,neighbourhood,accommodates,price,host_id\n"
+               "2014-05-01,Paris,SyntheticArea,2,100,synthetic\n").encode()
+        new = old.replace(b",100,", b",200,")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"input.csv"
+            path.write_bytes(old)
+            modes = []
+            class ReplacingReader(io.BytesIO):
+                def __exit__(self, *args):
+                    result = super().__exit__(*args)
+                    path.write_bytes(new)
+                    return result
+            class ChangingSource:
+                def stat(self):
+                    return path.stat()
+                def open(self, *args, **kwargs):
+                    mode = args[0] if args else "r"
+                    modes.append(mode)
+                    return ReplacingReader(path.read_bytes()) if mode == "rb" else path.open(*args, **kwargs)
+            with patch("paris_cohorts.Path", return_value=ChangingSource()):
+                result = self.analyze(path)
+            self.assertEqual(path.read_bytes(), new)
+        self.assertEqual(modes, ["rb"])
+        self.assertEqual(result["source_sha256"], hashlib.sha256(old).hexdigest())
+        self.assertEqual(result["by_host_start_year"][0]["mean_price"], "100.00")
+
+    def test_growing_source_actual_read_is_bounded_before_hash_or_parse(self):
+        payload = FIXTURE.read_bytes()
+        cap = len(payload) - 1
+        requests = []
+        class GrowingReader(io.BytesIO):
+            def read(self, size=-1):
+                requests.append(size)
+                return super().read(size)
+        class GrowingSource:
+            class stat:
+                st_size = 1
+            def open(self, *args, **kwargs):
+                return GrowingReader(payload) if args and args[0] == "rb" else io.StringIO(payload.decode())
+        with patch("paris_cohorts.Path", return_value=GrowingSource()):
+            with self.assertRaisesRegex(InputError, "^INPUT_BYTE_LIMIT_EXCEEDED$"):
+                self.analyze(FIXTURE, max_bytes=cap)
+        self.assertEqual(requests, [cap + 1])
 
     def test_bad_metadata_rejected(self):
         for kwargs, expected in [

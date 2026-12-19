@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -62,7 +63,7 @@ def _finish(group):
 
 def analyze_csv(path, *, as_of, dataset_kind, currency, encoding="utf-8-sig",
                 max_rows=100000, max_bytes=50 * 1024 * 1024):
-    """Stream a local public/synthetic CSV; return aggregates, never source rows."""
+    """Analyze one bounded CSV snapshot; return aggregates, never source rows."""
     if dataset_kind not in {"public", "synthetic"}:
         raise InputError("DATASET_KIND_REQUIRED")
     if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
@@ -77,19 +78,20 @@ def analyze_csv(path, *, as_of, dataset_kind, currency, encoding="utf-8-sig",
         raise InputError("INVALID_SNAPSHOT_DATE") from None
 
     source = Path(path)
-    if source.stat().st_size > max_bytes:
-        raise InputError("INPUT_BYTE_LIMIT_EXCEEDED")
-    digest = hashlib.sha256()
+    # Bound the actual read, rather than a stale stat result. Hash and parse
+    # the same immutable bytes even if another process replaces the source.
     with source.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
+        snapshot_bytes = stream.read(max_bytes + 1)
+    if len(snapshot_bytes) > max_bytes:
+        raise InputError("INPUT_BYTE_LIMIT_EXCEEDED")
+    source_sha256 = hashlib.sha256(snapshot_bytes).hexdigest()
 
     rows_seen = paris_rows = accepted = 0
     rejected = Counter()
     by_year = {}
     by_neighbourhood = {}
     host_dates = {}
-    with source.open(encoding=encoding, newline="") as stream:
+    with io.StringIO(snapshot_bytes.decode(encoding), newline="") as stream:
         reader = csv.DictReader(stream)
         fields = reader.fieldnames or []
         if not REQUIRED_COLUMNS.issubset(fields):
@@ -144,7 +146,7 @@ def analyze_csv(path, *, as_of, dataset_kind, currency, encoding="utf-8-sig",
         "dataset_kind": dataset_kind,
         "as_of": snapshot.isoformat(),
         "currency": currency,
-        "source_sha256": digest.hexdigest(),
+        "source_sha256": source_sha256,
         "interpretation": INTERPRETATION,
         "quality": {
             "rows_seen": rows_seen,

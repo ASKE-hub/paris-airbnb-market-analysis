@@ -177,7 +177,11 @@ must be a positive whole number. Missing/invalid/future dates, invalid prices or
 capacity, and empty neighbourhoods are counted with fixed rejection reasons.
 The default input limit is 100,000 rows; --max-rows can select a lower limit
 or an explicitly resource-reviewed value up to one million. Input files are capped
-at 50 MiB before hashing/reading; --max-bytes can lower that cap.
+at 50 MiB; --max-bytes can lower that cap. The binary read is bounded to
+cap+1 bytes, oversized input is rejected, and hashing/CSV parsing use the
+same immutable byte snapshot even if the source is concurrently replaced.
+This uses bounded in-memory bytes/text plus aggregation structures rather
+than promising a streaming memory profile.
 
 The JSON contains source SHA256, snapshot/date/currency metadata, quality counts,
 neighbourhood price aggregates and host-start-year cohorts. Input rows, host
