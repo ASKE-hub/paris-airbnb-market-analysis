@@ -13,3 +13,9 @@ env/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local source data and generated analysis outputs
+data/
+outputs/
+*.csv
+!tests/fixtures/synthetic_listings.csv

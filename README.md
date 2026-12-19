@@ -140,3 +140,56 @@ https://github.com/ASKE-hub
 This project is provided for portfolio and educational viewing purposes.
 
 © 2026 ASKE-hub. All rights reserved.
+
+
+## Reproducible snapshot cohort analysis
+
+A dependency-free Python 3.12+ CLI now provides a reproducible aggregate analysis.
+The original notebook and figures are preserved; their original source dataset is
+still absent, so this does not certify a clean execution of that notebook.
+
+Run the entirely synthetic example from the repository root:
+
+~~~powershell
+python -B -m paris_cohorts --input tests/fixtures/synthetic_listings.csv --output outputs/synthetic-cohorts.json --as-of 2026-12-19 --dataset-kind synthetic --currency EUR
+python -B -m unittest discover -s tests -v
+~~~
+
+The seven-row fixture is invented test data, not Paris market observations. The
+executed example accepts three rows, rejects three invalid Paris rows and
+excludes one non-Paris row. Its 2014 cohort contains two listings belonging to
+one synthetic host, with an arithmetic mean price of 150.00. These numbers verify
+the software only and are not portfolio market findings.
+
+For an authorized public dataset, replace the input and set --dataset-kind public,
+the snapshot date and the input's actual three-letter currency. Nothing is
+downloaded. Keep local data under ignored data/ and reports under outputs/;
+do not commit downloaded listings or new notebook caches. No confidential data
+is permitted. The provenance label is an operator declaration, not a license or
+privacy certification.
+
+Required CSV columns match the notebook: host_since (YYYY-MM-DD), city,
+neighbourhood, accommodates and price. Optional host_id enables distinct-ID
+counts. UTF-8 with an optional BOM is the default; --encoding ISO-8859-1 supports
+the original notebook's file encoding. Prices must be finite, positive numeric
+values no greater than 1e9, with no currency/thousands separators; accommodates
+must be a positive whole number. Missing/invalid/future dates, invalid prices or
+capacity, and empty neighbourhoods are counted with fixed rejection reasons.
+The default input limit is 100,000 rows; --max-rows can select a lower limit
+or an explicitly resource-reviewed value up to one million. Input files are capped
+at 50 MiB before hashing/reading; --max-bytes can lower that cap.
+
+The JSON contains source SHA256, snapshot/date/currency metadata, quality counts,
+neighbourhood price aggregates and host-start-year cohorts. Input rows, host
+identifiers and local source paths are not written into the report. Outputs are
+deterministic for identical input/options; input-overwriting is rejected.
+Means use decimal arithmetic rounded to two places. Distinct host counts are
+unknown (null) when any accepted group row lacks an ID; inconsistent host-start
+dates for the same observed ID are separately flagged.
+
+**Interpretation:** a listings snapshot grouped by host_since is a host-start
+cohort view. Listing counts are not counts of new hosts. Observed distinct IDs
+still reflect the hosts present in that snapshot, not every host active in that
+historical year. Cohort prices are current snapshot prices grouped by start
+date, not historical yearly prices. Neither this CLI nor a cohort comparison
+establishes a causal regulation effect.
