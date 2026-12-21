@@ -1,7 +1,7 @@
 Paris Airbnb Market Analysis
 📊 Project Overview
 
-This project analyzes Airbnb listings in Paris using Python to explore pricing patterns, neighborhood differences, accommodation capacity, host growth, and the potential impact of the 2015 regulations on the Airbnb market.
+This project explores a snapshot of Paris Airbnb listings using Python: neighborhood pricing, accommodation capacity and descriptive groups based on host start dates. The snapshot does not establish historical market trends or effects of the 2015 regulations.
 
 The project follows a complete data analysis workflow, from data profiling and quality assurance to data preparation, exploratory analysis, visualization, and business insights.
 
@@ -14,9 +14,9 @@ Preparing the data for analysis and visualization
 Comparing average prices across Paris neighborhoods
 Analyzing prices based on the number of guests accommodated
 Identifying the most expensive neighborhood in Paris
-Tracking the number of new Airbnb hosts over time
-Analyzing average listing prices over time
-Exploring the potential impact of the 2015 regulations on hosts and prices
+Counting snapshot listings by host-start year
+Comparing snapshot prices across host-start cohorts
+Discussing interpretation limits around the 2015 regulations
 🛠️ Tools & Technologies
 Python
 Pandas
@@ -44,16 +44,16 @@ Several analytical DataFrames were created to support the visualizations:
 
 Average price by neighborhood
 Average price by accommodation capacity in the most expensive neighborhood
-Average price and number of new hosts by year
+Snapshot mean price and listing count by host-start year
 3. Data Visualization
 
 The analysis includes several visualizations:
 
 Average Airbnb price by neighborhood
 Average price by accommodation capacity
-Number of new hosts over time
-Average listing price over time
-Comparison of host growth and average price using a dual-axis chart
+Listing counts by host-start cohort
+Snapshot mean price by host-start cohort
+Comparison of cohort listing counts and snapshot mean prices using a dual-axis chart
 
 ## 📊 Project Visualizations
 
@@ -65,17 +65,17 @@ Comparison of host growth and average price using a dual-axis chart
 
 ![Average Price by Accommodates](Images/average%20listing%20price%20by%20Accommodation%20Number.png)
 
-### New Airbnb Hosts Over Time
+### Listing Counts by Host-Start Year
 
-![New Hosts Over Time](Images/New%20AirBnb%20Hosts%20in%20Paris%20over%20time.png)
+![Snapshot listing counts by host-start year](Images/New%20AirBnb%20Hosts%20in%20Paris%20over%20time.png)
 
-### Average Airbnb Price Over Time
+### Snapshot Mean Price by Host-Start Year
 
-![Average Price Over Time](Images/Average%20AirBnb%20Price%20in%20Paris%20over%20time.png)
+![Snapshot mean price by host-start year](Images/Average%20AirBnb%20Price%20in%20Paris%20over%20time.png)
 
-### New Hosts vs. Average Price
+### Cohort Listing Counts vs. Snapshot Mean Price
 
-![New Hosts vs Average Price](Images/new_hosts_vs_average_price.png)
+![Cohort listing counts and snapshot mean prices](Images/new_hosts_vs_average_price.png)
 
 
 📈 Key Business Questions
@@ -85,21 +85,16 @@ The project explores questions such as:
 Which neighborhoods in Paris have the highest average Airbnb prices?
 How does accommodation capacity affect listing prices?
 Which neighborhood is the most expensive?
-How has the number of new Airbnb hosts changed over time?
-How have average Airbnb prices changed over time?
-What potential impact did the 2015 regulations have on new hosts and Airbnb prices?
+How many snapshot listings belong to each host-start cohort?
+How do snapshot mean prices differ across host-start cohorts?
+What can and cannot be inferred from cohort differences around 2015?
 💡 Key Insights
 
-The analysis was used to identify changes in the Paris Airbnb market over time, particularly around the introduction of the 2015 regulations.
+The notebook and figures document the original exploratory analysis of neighborhood pricing, accommodation capacity and snapshot listings grouped by host start date.
 
-The results provide insight into the relationship between:
+A host-start cohort counts listings present in the snapshot, not all new hosts in that year. Its mean price is a snapshot price, not the historical price in that year. These comparisons cannot establish a causal effect of regulation.
 
-Neighborhood and pricing
-Accommodation capacity and pricing
-Host growth and regulation
-Changes in average prices over time
-
-Detailed numerical findings and conclusions are available in the Jupyter Notebook.
+Original notebook and figure labels are preserved as historical artifacts; the captions here clarify their interpretation. Numerical outputs have not been independently reproduced: original source data and a pinned execution environment are absent.
 
 📂 Project Structure
 paris-airbnb-market-analysis/
@@ -113,7 +108,7 @@ The analysis uses an Airbnb listings dataset containing Paris property listings.
 
 The original dataset is not included in this repository due to its file size.
 
-The notebook contains the analysis workflow and can be used with the appropriate source dataset.
+A clean notebook execution remains unverified until authorized source data and compatible, pinned dependencies are available.
 
 🚀 Project Skills Demonstrated
 
@@ -125,7 +120,7 @@ Data Transformation
 Exploratory Data Analysis
 Statistical Analysis
 Data Visualization
-Time-Series Analysis
+Descriptive Cohort Analysis
 Business Insight Generation
 Python-based Data Analytics
 👨‍💻 Author
