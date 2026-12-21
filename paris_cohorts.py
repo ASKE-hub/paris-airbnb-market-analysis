@@ -92,7 +92,7 @@ def analyze_csv(path, *, as_of, dataset_kind, currency, encoding="utf-8-sig",
     by_neighbourhood = {}
     host_dates = {}
     with io.StringIO(snapshot_bytes.decode(encoding), newline="") as stream:
-        reader = csv.DictReader(stream)
+        reader = csv.DictReader(stream, strict=True)
         fields = reader.fieldnames or []
         if not REQUIRED_COLUMNS.issubset(fields):
             raise InputError("MISSING_REQUIRED_COLUMNS")

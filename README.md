@@ -192,3 +192,7 @@ still reflect the hosts present in that snapshot, not every host active in that
 historical year. Cohort prices are current snapshot prices grouped by start
 date, not historical yearly prices. Neither this CLI nor a cohort comparison
 establishes a causal regulation effect.
+
+## Automated software checks
+
+Public GitHub Actions runs bounded standard-library synthetic regression tests, the synthetic CLI example, and exact tracked PNG link checks on pull requests and main. It installs no packages, uses read-only repository permissions and cancels superseded runs. These checks validate software behavior and documentation assets; original notebook results remain unverified. CSV parsing rejects malformed quoting before publishing aggregates.

@@ -193,6 +193,21 @@ class CohortTests(unittest.TestCase):
                 self.analyze(FIXTURE, max_bytes=cap)
         self.assertEqual(requests, [cap + 1])
 
+    def test_cli_rejects_unterminated_quoted_field_without_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "input.csv"
+            output = Path(folder) / "result.json"
+            source.write_text(
+                'host_since,city,neighbourhood,accommodates,price,host_id\n'
+                '2014-05-01,Paris,SyntheticArea,2,100,"unterminated\n', encoding="utf-8")
+            command = [sys.executable, "-B", "-m", "paris_cohorts", "--input", str(source),
+                       "--output", str(output), "--as-of", "2026-12-21",
+                       "--dataset-kind", "synthetic", "--currency", "EUR"]
+            completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=10)
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(json.loads(completed.stderr), {"status": "INPUT_OR_OUTPUT_UNAVAILABLE"})
+            self.assertFalse(output.exists())
+
     def test_bad_metadata_rejected(self):
         for kwargs, expected in [
             ({"dataset_kind": "unknown"}, "DATASET_KIND_REQUIRED"),
