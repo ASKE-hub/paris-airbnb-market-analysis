@@ -250,6 +250,24 @@ class CohortTests(unittest.TestCase):
         self.assertNotIn(str(missing), run.stderr)
         self.assertIn("INPUT_OR_OUTPUT_UNAVAILABLE", run.stderr)
 
+    def test_cli_refuses_hard_link_output_alias_and_preserves_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "input.csv"
+            output = Path(folder) / "alias.json"
+            original = FIXTURE.read_bytes()
+            source.write_bytes(original)
+            output.hardlink_to(source)
+            completed = subprocess.run(
+                [sys.executable, "-B", "-m", "paris_cohorts", "--input", str(source),
+                 "--output", str(output), "--as-of", "2026-12-19",
+                 "--dataset-kind", "synthetic", "--currency", "EUR"],
+                cwd=ROOT, capture_output=True, text=True, timeout=10)
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(json.loads(completed.stderr), {
+                "status": "INPUT_REJECTED", "reason": "OUTPUT_MUST_NOT_REPLACE_INPUT"})
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(output.read_bytes(), original)
+
 
 if __name__ == "__main__":
     unittest.main()

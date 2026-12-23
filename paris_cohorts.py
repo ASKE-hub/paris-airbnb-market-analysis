@@ -180,7 +180,8 @@ def main(argv=None):
     parser.add_argument("--max-bytes", type=int, default=50 * 1024 * 1024)
     args = parser.parse_args(argv)
     try:
-        if args.input.resolve() == args.output.resolve():
+        if (args.input.resolve() == args.output.resolve()
+                or (args.output.exists() and args.input.samefile(args.output))):
             raise InputError("OUTPUT_MUST_NOT_REPLACE_INPUT")
         result = analyze_csv(
             args.input, as_of=args.as_of, dataset_kind=args.dataset_kind,
