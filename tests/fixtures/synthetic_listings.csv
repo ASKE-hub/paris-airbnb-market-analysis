@@ -1,0 +1,8 @@
+host_since,city,neighbourhood,accommodates,price,host_id
+2014-05-01,Paris,Elysee,2,100,synthetic-host-1
+2014-05-01,Paris,Elysee,4,200,synthetic-host-1
+2016-01-01,Paris,Buttes-Montmartre,2,90,synthetic-host-2
+2015-02-01,Lyon,Other,2,80,synthetic-host-3
+2030-01-01,Paris,Elysee,2,75,synthetic-host-4
+2016-02-01,Paris,Elysee,0,50,synthetic-host-5
+2016-02-01,Paris,Elysee,2,NaN,synthetic-host-6
