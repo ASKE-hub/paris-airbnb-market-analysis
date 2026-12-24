@@ -144,6 +144,26 @@ class CohortTests(unittest.TestCase):
             result = self.analyze(path)
         self.assertEqual(result["quality"]["rejection_reasons"], {"MALFORMED_ROW": 1})
 
+    def test_short_rows_missing_optional_fields_are_malformed(self):
+        for fields, row in [
+            (FIELDS, self.row()[:-1]),
+            (FIELDS + ["optional_note"], self.row()),
+        ]:
+            with self.subTest(fields=fields), tempfile.TemporaryDirectory() as folder:
+                result = self.analyze(self.write(folder, [row], fields=fields))
+            self.assertEqual(result["quality"]["rejection_reasons"], {"MALFORMED_ROW": 1})
+            self.assertEqual(result["quality"]["accepted_paris_rows"], 0)
+            self.assertEqual(result["by_host_start_year"], [])
+            self.assertEqual(result["by_neighbourhood"], [])
+
+    def test_explicit_empty_optional_fields_remain_valid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = self.analyze(self.write(
+                folder, [self.row(host_id="") + [""]], fields=FIELDS + ["optional_note"]))
+        self.assertEqual(result["quality"]["accepted_paris_rows"], 1)
+        self.assertEqual(result["quality"]["rejected_rows"], 0)
+        self.assertIsNone(result["by_host_start_year"][0]["observed_distinct_host_ids"])
+
     def test_byte_limit_stops_before_an_expensive_input_read(self):
         with self.assertRaisesRegex(InputError, "^INPUT_BYTE_LIMIT_EXCEEDED$"):
             self.analyze(FIXTURE, max_bytes=1)

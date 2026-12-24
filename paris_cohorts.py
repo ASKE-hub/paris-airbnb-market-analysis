@@ -102,7 +102,7 @@ def analyze_csv(path, *, as_of, dataset_kind, currency, encoding="utf-8-sig",
             rows_seen += 1
             if rows_seen > max_rows:
                 raise InputError("ROW_LIMIT_EXCEEDED")
-            if None in row or any(row.get(key) is None for key in REQUIRED_COLUMNS):
+            if None in row or any(value is None for value in row.values()):
                 rejected["MALFORMED_ROW"] += 1
                 continue
             if row["city"].strip().casefold() != "paris":
