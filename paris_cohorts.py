@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 
 REQUIRED_COLUMNS = {"host_since", "city", "neighbourhood", "accommodates", "price"}
 INTERPRETATION = (
@@ -188,8 +189,17 @@ def main(argv=None):
             currency=args.currency, encoding=args.encoding, max_rows=args.max_rows,
             max_bytes=args.max_bytes)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
-                               encoding="utf-8")
+        # Close before reopening/replacing for Windows compatibility. Keep the
+        # temporary file on the destination filesystem for an atomic replace.
+        with tempfile.NamedTemporaryFile(dir=args.output.parent, prefix=".cohort-",
+                                         suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+        try:
+            temporary.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
+                                 encoding="utf-8")
+            temporary.replace(args.output)
+        finally:
+            temporary.unlink(missing_ok=True)
     except InputError as exc:
         print(json.dumps({"status": "INPUT_REJECTED", "reason": str(exc)}), file=sys.stderr)
         return 2

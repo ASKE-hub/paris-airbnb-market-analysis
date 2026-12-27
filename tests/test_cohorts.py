@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from paris_cohorts import InputError, analyze_csv
+from paris_cohorts import InputError, analyze_csv, main
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/synthetic_listings.csv"
@@ -287,6 +287,41 @@ class CohortTests(unittest.TestCase):
                 "status": "INPUT_REJECTED", "reason": "OUTPUT_MUST_NOT_REPLACE_INPUT"})
             self.assertEqual(source.read_bytes(), original)
             self.assertEqual(output.read_bytes(), original)
+
+    def test_failed_report_write_preserves_previous_output_and_cleans_temporary_file(self):
+        original_write = Path.write_text
+        for existing in (False, True):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as folder:
+                output = Path(folder) / "report.json"
+                previous = b'{"previous": "synthetic report"}\n'
+                if existing:
+                    output.write_bytes(previous)
+
+                def interrupted_write(path, *args, **kwargs):
+                    original_write(path, "partial", encoding="utf-8")
+                    raise OSError("synthetic write failure")
+
+                with patch.object(Path, "write_text", interrupted_write), patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                    status = main([
+                        "--input", str(FIXTURE), "--output", str(output),
+                        "--as-of", "2026-12-19", "--dataset-kind", "synthetic", "--currency", "EUR"])
+                self.assertEqual(status, 2)
+                self.assertEqual(json.loads(stderr.getvalue()), {"status": "INPUT_OR_OUTPUT_UNAVAILABLE"})
+                self.assertEqual(output.read_bytes() if existing else output.exists(),
+                                 previous if existing else False)
+                self.assertEqual(set(Path(folder).iterdir()), {output} if existing else set())
+
+    def test_cli_replaces_existing_report_without_temporary_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "report.json"
+            output.write_text("previous synthetic report", encoding="utf-8")
+            with patch("sys.stdout", new_callable=io.StringIO):
+                status = main([
+                    "--input", str(FIXTURE), "--output", str(output),
+                    "--as-of", "2026-12-19", "--dataset-kind", "synthetic", "--currency", "EUR"])
+            self.assertEqual(status, 0)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), self.analyze(FIXTURE))
+            self.assertEqual(set(Path(folder).iterdir()), {output})
 
 
 if __name__ == "__main__":
