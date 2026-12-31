@@ -86,13 +86,18 @@ def analyze_csv(path, *, as_of, dataset_kind, currency, encoding="utf-8-sig",
     if len(snapshot_bytes) > max_bytes:
         raise InputError("INPUT_BYTE_LIMIT_EXCEEDED")
     source_sha256 = hashlib.sha256(snapshot_bytes).hexdigest()
+    snapshot_text = snapshot_bytes.decode(encoding)
+    # Validate decoded characters so valid multibyte encodings are supported.
+    # Include headers and ignored fields before filtering or publishing output.
+    if "\x00" in snapshot_text:
+        raise InputError("NUL_CHARACTER_IN_CSV")
 
     rows_seen = paris_rows = accepted = 0
     rejected = Counter()
     by_year = {}
     by_neighbourhood = {}
     host_dates = {}
-    with io.StringIO(snapshot_bytes.decode(encoding), newline="") as stream:
+    with io.StringIO(snapshot_text, newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
         fields = reader.fieldnames or []
         if not REQUIRED_COLUMNS.issubset(fields):

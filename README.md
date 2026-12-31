@@ -170,6 +170,10 @@ the original notebook's file encoding. Prices must be finite, positive numeric
 values no greater than 1e9, with no currency/thousands separators; accommodates
 must be a positive whole number. Missing/invalid/future dates, invalid prices or
 capacity, and empty neighbourhoods are counted with fixed rejection reasons.
+Any NUL character in the decoded CSV, including headers and ignored fields,
+rejects the entire input with `NUL_CHARACTER_IN_CSV` before report replacement.
+Valid multibyte encodings remain supported; zero bytes in UTF-16 are not
+themselves NUL characters.
 The default input limit is 100,000 rows; --max-rows can select a lower limit
 or an explicitly resource-reviewed value up to one million. Input files are capped
 at 50 MiB; --max-bytes can lower that cap. The binary read is bounded to

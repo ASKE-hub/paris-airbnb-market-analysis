@@ -228,6 +228,44 @@ class CohortTests(unittest.TestCase):
             self.assertEqual(json.loads(completed.stderr), {"status": "INPUT_OR_OUTPUT_UNAVAILABLE"})
             self.assertFalse(output.exists())
 
+    def test_nul_csv_rejected_before_report_replacement(self):
+        cases = [
+            (FIELDS, self.row(neighbourhood="Synthetic\x00Area"), "utf-8"),
+            (FIELDS, self.row(host_id="synthetic\x00host"), "utf-8"),
+            (FIELDS + ["optional_note"], self.row(city="Lyon") + ["ignored\x00note"], "utf-8"),
+            (FIELDS + ["optional\x00column"], self.row() + [""], "utf-8"),
+            (FIELDS, self.row(neighbourhood="Synthetic\x00Area"), "utf-16"),
+        ]
+        for fields, row, encoding in cases:
+            with self.subTest(fields=fields, row=row, encoding=encoding), tempfile.TemporaryDirectory() as folder:
+                source = self.write(folder, [row], fields=fields)
+                if encoding != "utf-8":
+                    source.write_text(source.read_text(encoding="utf-8"), encoding=encoding)
+                original = source.read_bytes()
+                output = Path(folder) / "report.json"
+                previous = b'{"previous": "synthetic report"}\n'
+                output.write_bytes(previous)
+                with patch("sys.stderr", new_callable=io.StringIO) as stderr, patch("sys.stdout", new_callable=io.StringIO) as stdout:
+                    status = main([
+                        "--input", str(source), "--output", str(output),
+                        "--as-of", "2026-12-19", "--dataset-kind", "synthetic",
+                        "--currency", "EUR", "--encoding", encoding])
+                self.assertEqual(status, 2)
+                self.assertEqual(json.loads(stderr.getvalue()), {
+                    "status": "INPUT_REJECTED", "reason": "NUL_CHARACTER_IN_CSV"})
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(output.read_bytes(), previous)
+                self.assertEqual(source.read_bytes(), original)
+                self.assertEqual(set(Path(folder).iterdir()), {source, output})
+
+    def test_utf16_csv_without_nul_characters_remains_valid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = self.write(folder, [self.row(neighbourhood="SyntheticArea")])
+            source.write_text(source.read_text(encoding="utf-8"), encoding="utf-16")
+            result = self.analyze(source, encoding="utf-16")
+        self.assertEqual(result["quality"]["accepted_paris_rows"], 1)
+        self.assertEqual(result["by_neighbourhood"][0]["neighbourhood"], "SyntheticArea")
+
     def test_bad_metadata_rejected(self):
         for kwargs, expected in [
             ({"dataset_kind": "unknown"}, "DATASET_KIND_REQUIRED"),
