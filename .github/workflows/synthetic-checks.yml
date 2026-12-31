@@ -1,0 +1,52 @@
+name: Synthetic analysis checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - '*.py'
+      - 'tests/**'
+      - 'README.md'
+      - 'Images/**'
+      - '.github/workflows/synthetic-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify Python and run synthetic regression tests
+        run: |
+          python3 --version
+          python3 -B -m unittest discover -s tests -v
+      - name: Execute bounded synthetic cohort analysis
+        run: |
+          python3 -B paris_cohorts.py --input tests/fixtures/synthetic_listings.csv --output "$RUNNER_TEMP/cohorts.json" --as-of 2026-12-21 --dataset-kind synthetic --currency EUR
+          python3 -c 'import json,os,pathlib; x=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"cohorts.json").read_text()); assert x["quality"]["accepted_paris_rows"]==3 and x["quality"]["rejected_rows"]==3'
+      - name: Verify tracked documentation images
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          from urllib.parse import unquote
+          tracked = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
+          images = re.findall(r'!\[[^\]]*\]\(([^)]+)\)', Path('README.md').read_text(encoding='utf-8'))
+          assert len(images) == 5
+          for image in images:
+              target = unquote(image)
+              assert target in tracked, 'Image path or filename case does not match tracked asset'
+              assert Path(target).read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid PNG signature'
+          print('Five tracked image targets and PNG signatures verified')
+          PY
